@@ -2,7 +2,7 @@
 
    <PropertyGroup>
       <Title>Beskar.Time.EntityFrameworkCore</Title>
-      <Description>NativeAOT-friendly EF Core value converters, ModelConfigurationBuilder conventions, and ComplexProperty mappings for Beskar.Time value types.</Description>
+      <Description>NativeAOT-friendly EF Core value converters and one-line ModelConfigurationBuilder conventions for all Beskar.Time value types.</Description>
       <IsPackable>true</IsPackable>
       <GenerateDocumentationFile>true</GenerateDocumentationFile>
       <IsAotCompatible>true</IsAotCompatible>
