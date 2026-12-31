@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+   <PropertyGroup>
+      <Title>Beskar.Time.Validation</Title>
+      <Description>Zero-allocation Beskar.Validation extensions for Beskar.Time instants, dates, durations, intervals, IANA timezones, zoned timestamps, minimum age, business days, and Cron expressions.</Description>
+      <IsPackable>true</IsPackable>
+      <GenerateDocumentationFile>true</GenerateDocumentationFile>
+      <IsAotCompatible>true</IsAotCompatible>
+      <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+   </PropertyGroup>
+
+   <ItemGroup>
+      <ProjectReference Include="..\..\Core\Beskar.Time.Contracts\Beskar.Time.Contracts.csproj" />
+      <ProjectReference Include="..\..\Core\Beskar.Time\Beskar.Time.csproj" />
+   </ItemGroup>
+
+   <ItemGroup>
+      <PackageReference Include="Beskar.Validation.Contracts" />
+   </ItemGroup>
+
+</Project>

@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+   <PropertyGroup>
+      <Title>Beskar.Time.EntityFrameworkCore</Title>
+      <Description>NativeAOT-friendly EF Core value converters, ModelConfigurationBuilder conventions, and ComplexProperty mappings for Beskar.Time value types.</Description>
+      <IsPackable>true</IsPackable>
+      <GenerateDocumentationFile>true</GenerateDocumentationFile>
+      <IsAotCompatible>true</IsAotCompatible>
+      <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+   </PropertyGroup>
+
+   <ItemGroup>
+      <ProjectReference Include="..\..\Core\Beskar.Time.Contracts\Beskar.Time.Contracts.csproj" />
+      <ProjectReference Include="..\..\Core\Beskar.Time\Beskar.Time.csproj" />
+   </ItemGroup>
+
+   <ItemGroup>
+      <PackageReference Include="Microsoft.EntityFrameworkCore" />
+      <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+   </ItemGroup>
+
+</Project>

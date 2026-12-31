@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+   <PropertyGroup>
+      <Title>Beskar.Time.Contracts</Title>
+      <Description>Zero-dependency contracts for Beskar.Time: nanosecond blittable Instant, Duration, LocalDate, LocalTime, LocalDateTime, UtcOffset, OffsetDateTime, OffsetDate, OffsetTime, YearMonth, AnnualDate, Period, Interval, DateInterval, DateTimeZone, ZonedDateTime, NativeAOT JSON converters, and interfaces.</Description>
+      <IsPackable>true</IsPackable>
+      <GenerateDocumentationFile>true</GenerateDocumentationFile>
+      <IsAotCompatible>true</IsAotCompatible>
+      <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+   </PropertyGroup>
+
+   <ItemGroup>
+      <PackageReference Include="Beskar.Memory" />
+      <PackageReference Include="Beskar.Memory.Code.EnumGenerator" PrivateAssets="analyzers;build;buildTransitive" />
+   </ItemGroup>
+
+</Project>

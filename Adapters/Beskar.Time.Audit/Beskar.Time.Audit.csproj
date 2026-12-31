@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+   <PropertyGroup>
+      <Title>Beskar.Time.Audit</Title>
+      <Description>Tamper-evident Beskar.Audit SHA-256 hash-chained observer for Beskar.Time DST ambiguity/gap rejections, timezone lookup anomalies, and monotonic clock drift alerts.</Description>
+      <IsPackable>true</IsPackable>
+      <GenerateDocumentationFile>true</GenerateDocumentationFile>
+      <IsAotCompatible>true</IsAotCompatible>
+      <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+   </PropertyGroup>
+
+   <ItemGroup>
+      <ProjectReference Include="..\..\Core\Beskar.Time.Contracts\Beskar.Time.Contracts.csproj" />
+      <ProjectReference Include="..\..\Core\Beskar.Time\Beskar.Time.csproj" />
+   </ItemGroup>
+
+   <ItemGroup>
+      <PackageReference Include="Beskar.Audit.Contracts" />
+   </ItemGroup>
+
+</Project>

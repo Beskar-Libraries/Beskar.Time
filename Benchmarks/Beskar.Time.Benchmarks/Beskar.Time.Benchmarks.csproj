@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+   <PropertyGroup>
+      <OutputType>Exe</OutputType>
+      <IsPackable>false</IsPackable>
+   </PropertyGroup>
+
+   <ItemGroup>
+      <ProjectReference Include="..\..\Core\Beskar.Time.Contracts\Beskar.Time.Contracts.csproj" />
+      <ProjectReference Include="..\..\Core\Beskar.Time\Beskar.Time.csproj" />
+      <ProjectReference Include="..\..\Adapters\Beskar.Time.Validation\Beskar.Time.Validation.csproj" />
+      <ProjectReference Include="..\..\Adapters\Beskar.Time.EntityFrameworkCore\Beskar.Time.EntityFrameworkCore.csproj" />
+      <ProjectReference Include="..\..\Adapters\Beskar.Time.Audit\Beskar.Time.Audit.csproj" />
+   </ItemGroup>
+
+   <ItemGroup>
+      <PackageReference Include="BenchmarkDotNet" />
+      <PackageReference Include="Beskar.Audit" />
+      <PackageReference Include="Beskar.Validation" />
+   </ItemGroup>
+
+</Project>
