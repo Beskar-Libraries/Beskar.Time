@@ -14,6 +14,18 @@
       <File Path="README.md" />
       <File Path="SECURITY.md" />
    </Folder>
+   <Folder Name="/Documentation/">
+      <File Path="Documentation/README.md" />
+   </Folder>
+   <Folder Name="/Documentation/Core/">
+      <File Path="Documentation/Core/Primitives-And-Formatting.md" />
+      <File Path="Documentation/Core/TimeZones-And-Clocks.md" />
+      <File Path="Documentation/Core/Scheduling-Calendars-And-Intervals.md" />
+   </Folder>
+   <Folder Name="/Documentation/Adapters/">
+      <File Path="Documentation/Adapters/Validation-And-EntityFrameworkCore.md" />
+      <File Path="Documentation/Adapters/AspNetCore-And-Audit.md" />
+   </Folder>
    <Folder Name="/Core/">
       <Project Path="Core/Beskar.Time.Contracts/Beskar.Time.Contracts.csproj" />
       <Project Path="Core/Beskar.Time/Beskar.Time.csproj" />
