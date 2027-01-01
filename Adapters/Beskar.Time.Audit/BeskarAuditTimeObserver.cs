@@ -28,7 +28,7 @@ public sealed class BeskarAuditTimeObserver : ITimeObserver
    }
 
    /// <inheritdoc />
-   public async ValueTask OnEventAsync(TimeEvent timeEvent, CancellationToken ct = default)
+   public ValueTask OnEventAsync(TimeEvent timeEvent, CancellationToken ct = default)
    {
       ArgumentNullException.ThrowIfNull(timeEvent);
 
@@ -36,8 +36,15 @@ public sealed class BeskarAuditTimeObserver : ITimeObserver
 
       if (!_recordInfoEvents && timeEvent.Succeeded && severity == AuditSeverity.Info)
       {
-         return;
+         return ValueTask.CompletedTask;
       }
+
+      return RecordEventAsync(timeEvent, severity, ct);
+   }
+
+   private async ValueTask RecordEventAsync(TimeEvent timeEvent, AuditSeverity severity, CancellationToken ct)
+   {
+      _ = ct;
 
       var eventCode = GetEventCode(timeEvent.Operation);
       var sanitizedZoneId = string.IsNullOrWhiteSpace(timeEvent.TimeZoneId)
