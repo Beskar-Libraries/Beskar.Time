@@ -194,7 +194,7 @@ public static class IsoCalendarMath
       var g = (b - f + 1) / 3;
       var h = ((19 * a) + b - d - g + 15) % 30;
       var i = c / 4;
-      var k = c % 100;
+      var k = c % 4;
       var l = (32 + (2 * e) + (2 * i) - h - k) % 7;
       var m = (a + (11 * h) + (22 * l)) / 451;
       var sum = h + l - (7 * m) + 114;
