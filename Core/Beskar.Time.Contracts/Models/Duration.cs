@@ -146,6 +146,12 @@ public readonly record struct Duration :
    public static Duration FromMilliseconds(long milliseconds)
    {
       var days = IsoCalendarMath.FloorDivRem(milliseconds, TimeConstants.MillisecondsPerDay, out var remMs);
+
+      if (days < int.MinValue || days > int.MaxValue)
+      {
+         throw new OverflowException("Duration milliseconds overflowed supported day bounds.");
+      }
+
       return new Duration((int)days, remMs * TimeConstants.NanosecondsPerMillisecond);
    }
 

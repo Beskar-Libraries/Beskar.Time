@@ -39,6 +39,7 @@ public struct DateIntervalEnumerator : IEnumerator<LocalDate>
    {
       if (_currentDay >= _endDay)
       {
+         _currentDay = _endDay + 1;
          return false;
       }
 

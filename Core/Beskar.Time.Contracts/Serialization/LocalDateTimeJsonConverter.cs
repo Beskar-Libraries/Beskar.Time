@@ -53,9 +53,21 @@ public sealed class LocalDateTimeJsonConverter : JsonConverter<LocalDateTime>
 
    private static LocalDateTime ParseCore(ref Utf8JsonReader reader)
    {
-      if (!reader.HasValueSequence && !reader.ValueIsEscaped && LocalDateTime.TryParse(reader.ValueSpan, CultureInfo.InvariantCulture, out var fastValue))
+      if (!reader.HasValueSequence && !reader.ValueIsEscaped)
       {
-         return fastValue;
+         if (LocalDateTime.TryParse(reader.ValueSpan, CultureInfo.InvariantCulture, out var fastValue))
+         {
+            return fastValue;
+         }
+
+         throw new JsonException("Invalid ISO-8601 LocalDateTime JSON value.");
+      }
+
+      var rawLength = reader.HasValueSequence ? reader.ValueSequence.Length : reader.ValueSpan.Length;
+
+      if (rawLength > 40 * 6)
+      {
+         throw new JsonException("Invalid ISO-8601 LocalDateTime JSON value.");
       }
 
       var text = reader.GetString();

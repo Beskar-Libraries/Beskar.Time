@@ -106,7 +106,14 @@ public sealed class RecurrenceRule
                yield break;
             }
 
-            yield return current.InZone(zone);
+            var zoned = current.TryInZone(zone);
+
+            if (zoned.Failed)
+            {
+               yield break;
+            }
+
+            yield return zoned.Success;
             yielded++;
 
             var next = current.TryPlus(step);
@@ -146,6 +153,10 @@ public sealed class RecurrenceRule
                      yield return resolved.Success;
                      yielded++;
                   }
+               }
+               else if (resolved.Error.Code == TimeErrorCode.OutOfRange && date.Year == TimeConstants.MaxYear)
+               {
+                  yield break;
                }
             }
 
@@ -190,6 +201,11 @@ public sealed class RecurrenceRule
 
                if (!resolved.HasValue)
                {
+                  if (resolved.Error.Code == TimeErrorCode.OutOfRange && candidateDate.Year == TimeConstants.MaxYear)
+                  {
+                     yield break;
+                  }
+
                   continue;
                }
 
@@ -245,6 +261,10 @@ public sealed class RecurrenceRule
                      yielded++;
                   }
                }
+               else if (resolved.Error.Code == TimeErrorCode.OutOfRange && candidateDate.Value.Year == TimeConstants.MaxYear)
+               {
+                  yield break;
+               }
             }
 
             if (YearMonth.MaxValue - currentYm < Interval)
@@ -283,6 +303,10 @@ public sealed class RecurrenceRule
                   yield return resolved.Success;
                   yielded++;
                }
+            }
+            else if (resolved.Error.Code == TimeErrorCode.OutOfRange && candidateDate.Value.Year == TimeConstants.MaxYear)
+            {
+               yield break;
             }
          }
 

@@ -142,8 +142,8 @@ public readonly record struct Instant :
    public DateTimeOffset ToDateTimeOffset()
       => new(ToUnixTimeTicks() + TimeConstants.UnixEpochBclTicks, TimeSpan.Zero);
 
-   /// <summary>Projects this instant onto an <see cref="OffsetDateTime"/> with the specified UTC <paramref name="offset"/>.</summary>
-   public OffsetDateTime WithOffset(UtcOffset offset)
+   /// <summary>Attempts to project this instant onto an <see cref="OffsetDateTime"/> with the specified UTC <paramref name="offset"/> without throwing.</summary>
+   public Result<OffsetDateTime, TimeError> TryWithOffset(UtcOffset offset)
    {
       var nano = _nanoOfDay + offset.TotalNanoseconds;
       var dayAdjust = 0;
@@ -163,14 +163,43 @@ public readonly record struct Instant :
 
       if (dayNumber < TimeConstants.MinDayNumber || dayNumber > TimeConstants.MaxDayNumber)
       {
-         throw new OverflowException("Applying UTC offset pushed the local date outside 0001-01-01..9999-12-31.");
+         return new Result<OffsetDateTime, TimeError>(TimeError.Overflow("Applying UTC offset pushed the local date outside 0001-01-01..9999-12-31."));
       }
 
-      return new OffsetDateTime(new LocalDate(dayNumber), new LocalTime(nano), offset);
+      return new Result<OffsetDateTime, TimeError>(new OffsetDateTime(new LocalDate(dayNumber), new LocalTime(nano), offset));
+   }
+
+   /// <summary>Projects this instant onto an <see cref="OffsetDateTime"/> with the specified UTC <paramref name="offset"/>.</summary>
+   public OffsetDateTime WithOffset(UtcOffset offset)
+   {
+      var result = TryWithOffset(offset);
+
+      if (result.HasValue)
+      {
+         return result.Success;
+      }
+
+      throw new OverflowException(result.Error.Message);
    }
 
    /// <summary>Projects this instant into UTC as a <see cref="ZonedDateTime"/>.</summary>
    public ZonedDateTime InUtc() => new(this, DateTimeZone.Utc);
+
+   /// <summary>Attempts to project this instant into the specified <paramref name="zone"/> without throwing on calendar date overflow.</summary>
+   public Result<ZonedDateTime, TimeError> TryInZone(DateTimeZone zone)
+   {
+      ArgumentNullException.ThrowIfNull(zone);
+
+      var offset = zone.GetUtcOffset(this);
+      var offsetResult = TryWithOffset(offset);
+
+      if (offsetResult.Failed)
+      {
+         return new Result<ZonedDateTime, TimeError>(offsetResult.Error);
+      }
+
+      return new Result<ZonedDateTime, TimeError>(new ZonedDateTime(offsetResult.Success, zone));
+   }
 
    /// <summary>Projects this instant into the specified <paramref name="zone"/>.</summary>
    public ZonedDateTime InZone(DateTimeZone zone)

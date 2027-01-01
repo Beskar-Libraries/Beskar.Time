@@ -53,9 +53,21 @@ public sealed class UtcOffsetJsonConverter : JsonConverter<UtcOffset>
 
    private static UtcOffset ParseCore(ref Utf8JsonReader reader)
    {
-      if (!reader.HasValueSequence && !reader.ValueIsEscaped && UtcOffset.TryParse(reader.ValueSpan, CultureInfo.InvariantCulture, out var fastValue))
+      if (!reader.HasValueSequence && !reader.ValueIsEscaped)
       {
-         return fastValue;
+         if (UtcOffset.TryParse(reader.ValueSpan, CultureInfo.InvariantCulture, out var fastValue))
+         {
+            return fastValue;
+         }
+
+         throw new JsonException("Invalid ISO-8601 UtcOffset JSON value.");
+      }
+
+      var rawLength = reader.HasValueSequence ? reader.ValueSequence.Length : reader.ValueSpan.Length;
+
+      if (rawLength > 16 * 6)
+      {
+         throw new JsonException("Invalid ISO-8601 UtcOffset JSON value.");
       }
 
       var text = reader.GetString();

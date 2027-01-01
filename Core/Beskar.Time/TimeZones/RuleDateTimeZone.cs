@@ -57,6 +57,14 @@ public sealed class RuleDateTimeZone : DateTimeZone
          throw new ArgumentException("At least one ZoneInterval is required.", nameof(intervals));
       }
 
+      for (var i = 0; i < intervals.Count; i++)
+      {
+         if (intervals[i] is null)
+         {
+            throw new ArgumentException("ZoneIntervals must not contain null entries.", nameof(intervals));
+         }
+      }
+
       return intervals.Count == 1 && !intervals[0].HasStart && !intervals[0].HasEnd;
    }
 

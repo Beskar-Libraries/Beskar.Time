@@ -53,9 +53,21 @@ public sealed class TimeZoneIdJsonConverter : JsonConverter<TimeZoneId>
 
    private static TimeZoneId ParseCore(ref Utf8JsonReader reader)
    {
-      if (!reader.HasValueSequence && !reader.ValueIsEscaped && TimeZoneId.TryParse(reader.ValueSpan, CultureInfo.InvariantCulture, out var fastValue))
+      if (!reader.HasValueSequence && !reader.ValueIsEscaped)
       {
-         return fastValue;
+         if (TimeZoneId.TryParse(reader.ValueSpan, CultureInfo.InvariantCulture, out var fastValue))
+         {
+            return fastValue;
+         }
+
+         throw new JsonException("Invalid TimeZoneId JSON value.");
+      }
+
+      var rawLength = reader.HasValueSequence ? reader.ValueSequence.Length : reader.ValueSpan.Length;
+
+      if (rawLength > TimeZoneId.MaxLength * 6)
+      {
+         throw new JsonException("Invalid TimeZoneId JSON value.");
       }
 
       var text = reader.GetString();

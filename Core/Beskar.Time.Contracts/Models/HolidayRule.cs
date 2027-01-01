@@ -123,32 +123,81 @@ public sealed class HolidayRule
       }
       else if (_kind == 1)
       {
-         raw = LocalDate.NthDayOfWeekInMonth(year, _month, _dayOfWeek, _occurrenceOrEasterOffset);
+         var daysInMonth = IsoCalendarMath.DaysInMonth(year, _month);
+
+         if (_occurrenceOrEasterOffset > 0)
+         {
+            var firstDow = (int)IsoCalendarMath.GetDayOfWeek(IsoCalendarMath.DaysFromCivil(year, _month, 1));
+            var delta = ((int)_dayOfWeek - firstDow + 7) % 7;
+            var day = 1 + delta + ((_occurrenceOrEasterOffset - 1) * 7);
+
+            if (day > daysInMonth)
+            {
+               return null;
+            }
+
+            raw = new LocalDate(year, _month, day);
+         }
+         else
+         {
+            var lastDow = (int)IsoCalendarMath.GetDayOfWeek(IsoCalendarMath.DaysFromCivil(year, _month, daysInMonth));
+            var delta = (lastDow - (int)_dayOfWeek + 7) % 7;
+            var day = daysInMonth - delta + ((_occurrenceOrEasterOffset + 1) * 7);
+
+            if (day < 1)
+            {
+               return null;
+            }
+
+            raw = new LocalDate(year, _month, day);
+         }
       }
       else
       {
-         raw = LocalDate.EasterSunday(year).PlusDays(_occurrenceOrEasterOffset);
+         var easter = LocalDate.EasterSunday(year);
+         var targetDayNumber = (long)easter.DayNumber + _occurrenceOrEasterOffset;
+
+         if (targetDayNumber < TimeConstants.MinDayNumber || targetDayNumber > TimeConstants.MaxDayNumber)
+         {
+            return null;
+         }
+
+         raw = LocalDate.FromDayNumber((int)targetDayNumber);
       }
 
       return ApplyObservedRule(raw, ObservedRule);
    }
 
-   private static LocalDate ApplyObservedRule(LocalDate date, ObservedRule rule)
+   private static LocalDate? ApplyObservedRule(LocalDate date, ObservedRule rule)
    {
       if (rule == ObservedRule.None)
       {
          return date;
       }
 
-      return (date.DayOfWeek, rule) switch
+      var shift = (date.DayOfWeek, rule) switch
       {
-         (IsoDayOfWeek.Saturday, ObservedRule.NearestWeekday) => date.PlusDays(-1),
-         (IsoDayOfWeek.Sunday, ObservedRule.NearestWeekday) => date.PlusDays(1),
-         (IsoDayOfWeek.Saturday, ObservedRule.NextMonday) => date.PlusDays(2),
-         (IsoDayOfWeek.Sunday, ObservedRule.NextMonday) => date.PlusDays(1),
-         (IsoDayOfWeek.Saturday, ObservedRule.PreviousFriday) => date.PlusDays(-1),
-         (IsoDayOfWeek.Sunday, ObservedRule.PreviousFriday) => date.PlusDays(-2),
-         _ => date
+         (IsoDayOfWeek.Saturday, ObservedRule.NearestWeekday) => -1,
+         (IsoDayOfWeek.Sunday, ObservedRule.NearestWeekday) => 1,
+         (IsoDayOfWeek.Saturday, ObservedRule.NextMonday) => 2,
+         (IsoDayOfWeek.Sunday, ObservedRule.NextMonday) => 1,
+         (IsoDayOfWeek.Saturday, ObservedRule.PreviousFriday) => -1,
+         (IsoDayOfWeek.Sunday, ObservedRule.PreviousFriday) => -2,
+         _ => 0
       };
+
+      if (shift == 0)
+      {
+         return date;
+      }
+
+      var targetDayNumber = (long)date.DayNumber + shift;
+
+      if (targetDayNumber < TimeConstants.MinDayNumber || targetDayNumber > TimeConstants.MaxDayNumber)
+      {
+         return null;
+      }
+
+      return LocalDate.FromDayNumber((int)targetDayNumber);
    }
 }

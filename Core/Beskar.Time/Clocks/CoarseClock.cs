@@ -73,8 +73,15 @@ public sealed class CoarseClock : TimeProvider, IClock, IDisposable, IAsyncDispo
       RefreshSample();
 
       var period = refreshInterval.ToTimeSpan();
+      var restoreFlow = false;
 
-      using (ExecutionContext.SuppressFlow())
+      if (!ExecutionContext.IsFlowSuppressed())
+      {
+         ExecutionContext.SuppressFlow();
+         restoreFlow = true;
+      }
+
+      try
       {
          _timer = _timerProvider.CreateTimer(
             static state =>
@@ -87,6 +94,13 @@ public sealed class CoarseClock : TimeProvider, IClock, IDisposable, IAsyncDispo
             this,
             period,
             period);
+      }
+      finally
+      {
+         if (restoreFlow)
+         {
+            ExecutionContext.RestoreFlow();
+         }
       }
    }
 

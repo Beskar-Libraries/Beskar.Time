@@ -82,6 +82,13 @@ public readonly record struct TimeZoneId :
          {
             return false;
          }
+
+         if (ch == '.'
+             && (i == 0 || candidate[i - 1] == '/')
+             && (i + 1 == candidate.Length || candidate[i + 1] == '/'))
+         {
+            return false;
+         }
       }
 
       return true;

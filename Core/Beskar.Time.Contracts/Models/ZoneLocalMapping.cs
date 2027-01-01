@@ -59,7 +59,7 @@ public sealed class ZoneLocalMapping
    {
       if (Count == 1)
       {
-         return new ZonedDateTime(LocalDateTime.WithOffset(EarlierInterval.WallOffset), Zone);
+         return CreateValidatedZoned(LocalDateTime.WithOffset(EarlierInterval.WallOffset));
       }
 
       if (Count == 0)
@@ -78,7 +78,7 @@ public sealed class ZoneLocalMapping
          throw new SkippedTimeException(LocalDateTime, Zone, EarlierInterval, LaterInterval);
       }
 
-      return new ZonedDateTime(LocalDateTime.WithOffset(EarlierInterval.WallOffset), Zone);
+      return CreateValidatedZoned(LocalDateTime.WithOffset(EarlierInterval.WallOffset));
    }
 
    /// <summary>Returns the later matching <see cref="ZonedDateTime"/> for unambiguous or ambiguous mappings; throws on skipped times.</summary>
@@ -89,7 +89,7 @@ public sealed class ZoneLocalMapping
          throw new SkippedTimeException(LocalDateTime, Zone, EarlierInterval, LaterInterval);
       }
 
-      return new ZonedDateTime(LocalDateTime.WithOffset(LaterInterval.WallOffset), Zone);
+      return CreateValidatedZoned(LocalDateTime.WithOffset(LaterInterval.WallOffset));
    }
 
    /// <summary>Resolves this mapping according to <paramref name="mode"/>, throwing when the mode rejects skipped or ambiguous times.</summary>
@@ -97,7 +97,7 @@ public sealed class ZoneLocalMapping
    {
       if (Count == 1)
       {
-         return new ZonedDateTime(LocalDateTime.WithOffset(EarlierInterval.WallOffset), Zone);
+         return CreateValidatedZoned(LocalDateTime.WithOffset(EarlierInterval.WallOffset));
       }
 
       if (Count == 2)
@@ -127,7 +127,7 @@ public sealed class ZoneLocalMapping
    {
       if (Count == 1)
       {
-         return new Result<ZonedDateTime, TimeError>(new ZonedDateTime(LocalDateTime.WithOffset(EarlierInterval.WallOffset), Zone));
+         return TryCreateValidatedZoned(LocalDateTime.WithOffset(EarlierInterval.WallOffset));
       }
 
       if (Count == 2)
@@ -138,9 +138,9 @@ public sealed class ZoneLocalMapping
                $"Local time '{LocalDateTime.ToString("G", CultureInfo.InvariantCulture)}' is ambiguous in zone '{Zone.Id}'.",
                Zone.Id)),
             TransitionResolveMode.Lenient or TransitionResolveMode.ReturnEarlier or TransitionResolveMode.ShiftForward
-               => new Result<ZonedDateTime, TimeError>(First()),
+               => TryCreateValidatedZoned(LocalDateTime.WithOffset(EarlierInterval.WallOffset)),
             TransitionResolveMode.ReturnLater or TransitionResolveMode.ReturnEndOfIntervalBefore
-               => new Result<ZonedDateTime, TimeError>(Last()),
+               => TryCreateValidatedZoned(LocalDateTime.WithOffset(LaterInterval.WallOffset)),
             _ => new Result<ZonedDateTime, TimeError>(TimeError.InvalidArgument("Unknown TransitionResolveMode."))
          };
       }
@@ -151,37 +151,103 @@ public sealed class ZoneLocalMapping
             => new Result<ZonedDateTime, TimeError>(TimeError.SkippedTime(
                $"Local time '{LocalDateTime.ToString("G", CultureInfo.InvariantCulture)}' does not exist in zone '{Zone.Id}'.",
                Zone.Id)),
-         TransitionResolveMode.Lenient => new Result<ZonedDateTime, TimeError>(ResolveStartOfIntervalAfter()),
-         TransitionResolveMode.ShiftForward => new Result<ZonedDateTime, TimeError>(ResolveShiftedForward()),
-         TransitionResolveMode.ReturnEndOfIntervalBefore => new Result<ZonedDateTime, TimeError>(ResolveEndOfIntervalBefore()),
+         TransitionResolveMode.Lenient => TryResolveStartOfIntervalAfter(),
+         TransitionResolveMode.ShiftForward => TryResolveShiftedForward(),
+         TransitionResolveMode.ReturnEndOfIntervalBefore => TryResolveEndOfIntervalBefore(),
          _ => new Result<ZonedDateTime, TimeError>(TimeError.InvalidArgument("Unknown TransitionResolveMode."))
       };
    }
 
+   private ZonedDateTime CreateValidatedZoned(OffsetDateTime offsetDateTime)
+   {
+      _ = offsetDateTime.ToInstant();
+      return new ZonedDateTime(offsetDateTime, Zone);
+   }
+
+   private Result<ZonedDateTime, TimeError> TryCreateValidatedZoned(OffsetDateTime offsetDateTime)
+   {
+      var instantResult = offsetDateTime.TryToInstant();
+
+      if (instantResult.Failed)
+      {
+         return new Result<ZonedDateTime, TimeError>(instantResult.Error);
+      }
+
+      return new Result<ZonedDateTime, TimeError>(new ZonedDateTime(offsetDateTime, Zone));
+   }
+
    private ZonedDateTime ResolveStartOfIntervalAfter()
+   {
+      var result = TryResolveStartOfIntervalAfter();
+
+      if (result.HasValue)
+      {
+         return result.Success;
+      }
+
+      throw new OverflowException(result.Error.Message);
+   }
+
+   private Result<ZonedDateTime, TimeError> TryResolveStartOfIntervalAfter()
    {
       if (LaterInterval.Start.HasValue)
       {
-         return new ZonedDateTime(LaterInterval.Start.Value, Zone);
+         return LaterInterval.Start.Value.TryInZone(Zone);
       }
 
-      return new ZonedDateTime(LocalDateTime.WithOffset(LaterInterval.WallOffset), Zone);
+      return TryCreateValidatedZoned(LocalDateTime.WithOffset(LaterInterval.WallOffset));
    }
 
    private ZonedDateTime ResolveShiftedForward()
    {
-      var gap = LaterInterval.WallOffset.ToDuration() - EarlierInterval.WallOffset.ToDuration();
-      var shifted = LocalDateTime.Plus(gap);
-      return new ZonedDateTime(shifted.WithOffset(LaterInterval.WallOffset), Zone);
+      var result = TryResolveShiftedForward();
+
+      if (result.HasValue)
+      {
+         return result.Success;
+      }
+
+      throw new OverflowException(result.Error.Message);
+   }
+
+   private Result<ZonedDateTime, TimeError> TryResolveShiftedForward()
+   {
+      var instantResult = LocalDateTime.WithOffset(EarlierInterval.WallOffset).TryToInstant();
+
+      if (instantResult.Failed)
+      {
+         return new Result<ZonedDateTime, TimeError>(instantResult.Error);
+      }
+
+      return instantResult.Success.TryInZone(Zone);
    }
 
    private ZonedDateTime ResolveEndOfIntervalBefore()
    {
-      if (EarlierInterval.End.HasValue)
+      var result = TryResolveEndOfIntervalBefore();
+
+      if (result.HasValue)
       {
-         return new ZonedDateTime(EarlierInterval.End.Value.Minus(Duration.Epsilon), Zone);
+         return result.Success;
       }
 
-      return new ZonedDateTime(LocalDateTime.WithOffset(EarlierInterval.WallOffset), Zone);
+      throw new OverflowException(result.Error.Message);
+   }
+
+   private Result<ZonedDateTime, TimeError> TryResolveEndOfIntervalBefore()
+   {
+      if (EarlierInterval.End.HasValue)
+      {
+         var beforeResult = EarlierInterval.End.Value.TryMinus(Duration.Epsilon);
+
+         if (beforeResult.Failed)
+         {
+            return new Result<ZonedDateTime, TimeError>(beforeResult.Error);
+         }
+
+         return beforeResult.Success.TryInZone(Zone);
+      }
+
+      return TryCreateValidatedZoned(LocalDateTime.WithOffset(EarlierInterval.WallOffset));
    }
 }

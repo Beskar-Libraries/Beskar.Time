@@ -13,6 +13,25 @@ namespace Beskar.Time.DependencyInjection;
 /// </summary>
 public static class BeskarTimeClockBuilderExtensions
 {
+   internal static readonly Func<IServiceProvider, TimeProvider> CoarseClockTimeProviderFactory =
+      static sp => sp.GetRequiredService<CoarseClock>();
+
+   internal static void RemoveCoarseClockTimeProviderForwarder(IServiceCollection services)
+   {
+      for (var i = services.Count - 1; i >= 0; i--)
+      {
+         var descriptor = services[i];
+
+         if (descriptor.ServiceType == typeof(TimeProvider)
+             && ReferenceEquals(descriptor.ImplementationFactory, CoarseClockTimeProviderFactory))
+         {
+            services.RemoveAt(i);
+         }
+      }
+
+      services.TryAddSingleton(TimeProvider.System);
+   }
+
    extension(BeskarTimeBuilder builder)
    {
       /// <summary>Replaces the active <see cref="IClock"/> with a specific <paramref name="clock"/> instance.</summary>
@@ -73,11 +92,12 @@ public static class BeskarTimeClockBuilderExtensions
             builder.Services.Replace(ServiceDescriptor.Singleton<CoarseClock>(_ =>
                new CoarseClock(interval, SystemClock.Instance, TimeProvider.System)));
 
-            builder.Services.Replace(ServiceDescriptor.Singleton<TimeProvider>(sp =>
-               sp.GetRequiredService<CoarseClock>()));
+            builder.Services.Replace(ServiceDescriptor.Singleton(CoarseClockTimeProviderFactory));
          }
          else
          {
+            RemoveCoarseClockTimeProviderForwarder(builder.Services);
+
             builder.Services.Replace(ServiceDescriptor.Singleton<CoarseClock>(sp =>
             {
                var tp = sp.GetRequiredService<TimeProvider>();

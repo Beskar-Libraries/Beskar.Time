@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace Beskar.Time.Contracts.Models;
 
 /// <summary>
@@ -86,4 +88,14 @@ public sealed record ZoneInterval
    /// <summary>Returns <see langword="true"/> when <paramref name="instant"/> falls inside <c>[Start, End)</c>.</summary>
    public bool Contains(Instant instant)
       => (!Start.HasValue || instant >= Start.Value) && (!End.HasValue || instant < End.Value);
+
+   /// <inheritdoc />
+   public override string ToString()
+   {
+      var startText = Start.HasValue ? Start.Value.ToString("G", CultureInfo.InvariantCulture) : "..";
+      var endText = End.HasValue ? End.Value.ToString("G", CultureInfo.InvariantCulture) : "..";
+      return string.Create(
+         CultureInfo.InvariantCulture,
+         $"{Name}: [{startText}, {endText}) {WallOffset.ToString("G", CultureInfo.InvariantCulture)} (DST {Savings.ToString("G", CultureInfo.InvariantCulture)})");
+   }
 }

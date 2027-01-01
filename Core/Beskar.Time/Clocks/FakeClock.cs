@@ -74,8 +74,14 @@ public sealed class FakeClock : TimeProvider, IClock
 
          if (!_autoAdvance.IsZero)
          {
-            _currentInstant = _currentInstant.Plus(_autoAdvance);
-            _monotonicTicks += _autoAdvance.TotalTicks;
+            var nextInstant = _currentInstant.Plus(_autoAdvance);
+
+            if (_autoAdvance.IsPositive)
+            {
+               _monotonicTicks = checked(_monotonicTicks + _autoAdvance.TotalTicks);
+            }
+
+            _currentInstant = nextInstant;
          }
 
          return value;
@@ -114,13 +120,14 @@ public sealed class FakeClock : TimeProvider, IClock
 
       lock (_sync)
       {
-         _currentInstant = _currentInstant.Plus(duration);
+         var nextInstant = _currentInstant.Plus(duration);
 
          if (duration.IsPositive)
          {
-            _monotonicTicks += duration.TotalTicks;
+            _monotonicTicks = checked(_monotonicTicks + duration.TotalTicks);
          }
 
+         _currentInstant = nextInstant;
          targetMonotonicTicks = _monotonicTicks;
       }
 
@@ -151,7 +158,7 @@ public sealed class FakeClock : TimeProvider, IClock
 
       lock (_sync)
       {
-         _monotonicTicks += duration.TotalTicks;
+         _monotonicTicks = checked(_monotonicTicks + duration.TotalTicks);
          targetMonotonicTicks = _monotonicTicks;
       }
 

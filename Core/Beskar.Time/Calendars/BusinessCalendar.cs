@@ -243,6 +243,11 @@ public sealed class BusinessCalendar : IBusinessCalendar
    /// <summary>Returns all resolved observed holidays in <paramref name="year"/> in ascending chronological order.</summary>
    public IReadOnlyList<LocalDate> GetHolidaysInYear(int year)
    {
+      if (year < TimeConstants.MinYear || year > TimeConstants.MaxYear)
+      {
+         throw new ArgumentOutOfRangeException(nameof(year), year, "Year must be between 1 and 9999.");
+      }
+
       var dates = new SortedSet<LocalDate>(GetYearHolidays(year));
 
       foreach (var extra in _extraHolidays)

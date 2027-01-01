@@ -190,15 +190,16 @@ public sealed class CronSchedule
 
       var maxCandidateLocal = new LocalDateTime(TimeConstants.MaxYear, 12, 31, 23, 59, 59);
       var currentMapping = zone.MapLocal(after.LocalDateTime);
-      var startAtSameLocalSecond = currentMapping.Kind == LocalMappingKind.Ambiguous
+      var rewindToOverlapStart = currentMapping.Kind == LocalMappingKind.Ambiguous
          && after.Offset == currentMapping.EarlierInterval.WallOffset
-         && after.LocalDateTime.NanosecondOfSecond == 0;
+         && resolveMode is TransitionResolveMode.ReturnLater or TransitionResolveMode.ReturnEndOfIntervalBefore
+         && currentMapping.LaterInterval.Start.HasValue;
 
       LocalDateTime candidateLocal;
 
-      if (startAtSameLocalSecond)
+      if (rewindToOverlapStart)
       {
-         candidateLocal = after.LocalDateTime;
+         candidateLocal = currentMapping.LaterInterval.IsoLocalStart;
       }
       else
       {
@@ -317,6 +318,11 @@ public sealed class CronSchedule
          if (resolved.HasValue && resolved.Success.ToInstant() > afterInstant)
          {
             return resolved.Success;
+         }
+
+         if (resolved.Failed && resolved.Error.Code == TimeErrorCode.OutOfRange && date.Year == TimeConstants.MaxYear)
+         {
+            return null;
          }
 
          second++;
@@ -682,9 +688,9 @@ public sealed class CronSchedule
          }
       }
 
-      for (var value = start; value <= end; value += step)
+      for (long value = start; value <= end; value += step)
       {
-         mask |= 1UL << value;
+         mask |= 1UL << (int)value;
       }
 
       return true;

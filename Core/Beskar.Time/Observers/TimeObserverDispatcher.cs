@@ -73,7 +73,11 @@ public sealed class TimeObserverDispatcher
          {
             var vt = _observers[i].OnEventAsync(timeEvent, CancellationToken.None);
 
-            if (!vt.IsCompletedSuccessfully)
+            if (vt.IsCompletedSuccessfully)
+            {
+               vt.GetAwaiter().GetResult();
+            }
+            else
             {
                _ = AwaitShieldedAsync(vt);
             }

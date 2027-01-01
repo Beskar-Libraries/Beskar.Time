@@ -81,7 +81,7 @@ public abstract class DateTimeZone : IEquatable<DateTimeZone>
             {
                match1 = current;
             }
-            else if (!ReferenceEquals(match1, current))
+            else if (!match1.Equals(current))
             {
                match2 = current;
             }
@@ -94,7 +94,7 @@ public abstract class DateTimeZone : IEquatable<DateTimeZone>
 
          var next = GetZoneInterval(current.End.Value);
 
-         if (ReferenceEquals(next, current))
+         if (next.Equals(current) || (next.End.HasValue && next.End.Value <= current.End.Value))
          {
             break;
          }

@@ -53,9 +53,21 @@ public sealed class DateIntervalJsonConverter : JsonConverter<DateInterval>
 
    private static DateInterval ParseCore(ref Utf8JsonReader reader)
    {
-      if (!reader.HasValueSequence && !reader.ValueIsEscaped && DateInterval.TryParse(reader.ValueSpan, CultureInfo.InvariantCulture, out var fastValue))
+      if (!reader.HasValueSequence && !reader.ValueIsEscaped)
       {
-         return fastValue;
+         if (DateInterval.TryParse(reader.ValueSpan, CultureInfo.InvariantCulture, out var fastValue))
+         {
+            return fastValue;
+         }
+
+         throw new JsonException("Invalid ISO-8601 DateInterval JSON value.");
+      }
+
+      var rawLength = reader.HasValueSequence ? reader.ValueSequence.Length : reader.ValueSpan.Length;
+
+      if (rawLength > 21 * 6)
+      {
+         throw new JsonException("Invalid ISO-8601 DateInterval JSON value.");
       }
 
       var text = reader.GetString();

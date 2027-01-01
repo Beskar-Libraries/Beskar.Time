@@ -126,7 +126,7 @@ public static class BeskarTimeAspNetCoreExtensions
       {
          var raw = values[0];
 
-         if (!string.IsNullOrEmpty(raw) && HttpDateFormat.TryParse(raw.AsSpan().Trim(), out instant))
+         if (!string.IsNullOrEmpty(raw) && HttpDateFormat.TryParse(raw.AsSpan().Trim(' '), out instant))
          {
             return true;
          }
@@ -142,7 +142,7 @@ public static class BeskarTimeAspNetCoreExtensions
       {
          var ch = value[i];
 
-         if (ch <= 0x20 || ch == 0x7F)
+         if (ch <= 0x20 || ch >= 0x7F)
          {
             return true;
          }

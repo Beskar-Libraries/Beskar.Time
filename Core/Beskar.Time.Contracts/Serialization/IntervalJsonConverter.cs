@@ -134,9 +134,21 @@ public sealed class IntervalJsonConverter : JsonConverter<Interval>
 
    private static Interval ParseStringCore(ref Utf8JsonReader reader)
    {
-      if (!reader.HasValueSequence && !reader.ValueIsEscaped && Interval.TryParse(reader.ValueSpan, CultureInfo.InvariantCulture, out var fastInterval))
+      if (!reader.HasValueSequence && !reader.ValueIsEscaped)
       {
-         return fastInterval;
+         if (Interval.TryParse(reader.ValueSpan, CultureInfo.InvariantCulture, out var fastInterval))
+         {
+            return fastInterval;
+         }
+
+         throw new JsonException("Invalid ISO-8601 Interval JSON value.");
+      }
+
+      var rawLength = reader.HasValueSequence ? reader.ValueSequence.Length : reader.ValueSpan.Length;
+
+      if (rawLength > 100 * 6)
+      {
+         throw new JsonException("Invalid ISO-8601 Interval JSON value.");
       }
 
       var text = reader.GetString();
@@ -168,9 +180,21 @@ public sealed class IntervalJsonConverter : JsonConverter<Interval>
          throw new JsonException("Interval endpoint must be an ISO-8601 string or null.");
       }
 
-      if (!reader.HasValueSequence && !reader.ValueIsEscaped && Instant.TryParse(reader.ValueSpan, CultureInfo.InvariantCulture, out var fastValue))
+      if (!reader.HasValueSequence && !reader.ValueIsEscaped)
       {
-         return fastValue;
+         if (Instant.TryParse(reader.ValueSpan, CultureInfo.InvariantCulture, out var fastValue))
+         {
+            return fastValue;
+         }
+
+         throw new JsonException("Invalid ISO-8601 instant in Interval endpoint.");
+      }
+
+      var rawLength = reader.HasValueSequence ? reader.ValueSequence.Length : reader.ValueSpan.Length;
+
+      if (rawLength > 64 * 6)
+      {
+         throw new JsonException("Invalid ISO-8601 instant in Interval endpoint.");
       }
 
       var text = reader.GetString();

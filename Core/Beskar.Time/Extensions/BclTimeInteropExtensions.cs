@@ -54,7 +54,11 @@ public static class BclTimeInteropExtensions
       public IClock ToBeskarClock() => provider is IClock clock ? clock : new TimeProviderClock(provider);
 
       /// <summary>Reads the current <see cref="Instant"/> directly from this <see cref="TimeProvider"/>.</summary>
-      public Instant GetCurrentInstant() => Instant.FromDateTimeOffset(provider.GetUtcNow());
+      public Instant GetCurrentInstant()
+      {
+         ArgumentNullException.ThrowIfNull(provider);
+         return Instant.FromDateTimeOffset(provider.GetUtcNow());
+      }
    }
 
    extension(IClock clock)

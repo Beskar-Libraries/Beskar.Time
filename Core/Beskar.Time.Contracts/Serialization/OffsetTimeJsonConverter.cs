@@ -53,9 +53,21 @@ public sealed class OffsetTimeJsonConverter : JsonConverter<OffsetTime>
 
    private static OffsetTime ParseCore(ref Utf8JsonReader reader)
    {
-      if (!reader.HasValueSequence && !reader.ValueIsEscaped && OffsetTime.TryParse(reader.ValueSpan, CultureInfo.InvariantCulture, out var fastValue))
+      if (!reader.HasValueSequence && !reader.ValueIsEscaped)
       {
-         return fastValue;
+         if (OffsetTime.TryParse(reader.ValueSpan, CultureInfo.InvariantCulture, out var fastValue))
+         {
+            return fastValue;
+         }
+
+         throw new JsonException("Invalid OffsetTime JSON value.");
+      }
+
+      var rawLength = reader.HasValueSequence ? reader.ValueSequence.Length : reader.ValueSpan.Length;
+
+      if (rawLength > 32 * 6)
+      {
+         throw new JsonException("Invalid OffsetTime JSON value.");
       }
 
       var text = reader.GetString();

@@ -310,7 +310,7 @@ public readonly record struct Period :
 
       if ((units & PeriodUnits.Nanoseconds) != 0)
       {
-         nanoseconds = (long)remainingNanos;
+         nanoseconds = checked((long)remainingNanos);
       }
 
       return new Period(years, months, weeks, days, hours, minutes, seconds, milliseconds, microseconds, nanoseconds);

@@ -44,14 +44,81 @@ public sealed class SystemDateTimeZone : DateTimeZone
       var canonicalId = ResolveCanonicalId(timeZoneInfo, preferredId);
       var baseOffset = UtcOffset.FromTimeSpan(timeZoneInfo.BaseUtcOffset);
 
-      if (!timeZoneInfo.SupportsDaylightSavingTime && timeZoneInfo.GetAdjustmentRules().Length == 0)
+      var adjustmentRules = timeZoneInfo.GetAdjustmentRules();
+
+      if (!timeZoneInfo.SupportsDaylightSavingTime && adjustmentRules.Length == 0)
       {
          var single = new ZoneInterval(timeZoneInfo.StandardName, null, null, baseOffset, UtcOffset.Zero);
          return new SystemDateTimeZone(canonicalId, timeZoneInfo, [single], isFixed: true, baseOffset, baseOffset);
       }
 
-      var intervals = BuildTransitionTable(timeZoneInfo, CacheWindowStart, CacheWindowEnd, unboundedIfSingle: true, out var minOffset, out var maxOffset);
-      var isFixed = intervals.Length == 1 && !intervals[0].HasStart && !intervals[0].HasEnd;
+      var hasActiveOutOfWindowRule = false;
+      var ruleMinOffset = baseOffset;
+      var ruleMaxOffset = baseOffset;
+
+      for (var i = 0; i < adjustmentRules.Length; i++)
+      {
+         var rule = adjustmentRules[i];
+
+         if ((rule.DateStart.Year < 1900 || rule.DateEnd.Year > 2100)
+             && (rule.DaylightDelta != TimeSpan.Zero || rule.BaseUtcOffsetDelta != TimeSpan.Zero))
+         {
+            hasActiveOutOfWindowRule = true;
+            var stdSeconds = (long)baseOffset.TotalSeconds + (rule.BaseUtcOffsetDelta.Ticks / TimeConstants.TicksPerSecond);
+
+            if (stdSeconds >= TimeConstants.MinOffsetSeconds && stdSeconds <= TimeConstants.MaxOffsetSeconds)
+            {
+               var stdOffset = UtcOffset.FromSeconds((int)stdSeconds);
+
+               if (stdOffset < ruleMinOffset)
+               {
+                  ruleMinOffset = stdOffset;
+               }
+
+               if (stdOffset > ruleMaxOffset)
+               {
+                  ruleMaxOffset = stdOffset;
+               }
+            }
+
+            var dstSeconds = stdSeconds + (rule.DaylightDelta.Ticks / TimeConstants.TicksPerSecond);
+
+            if (dstSeconds >= TimeConstants.MinOffsetSeconds && dstSeconds <= TimeConstants.MaxOffsetSeconds)
+            {
+               var dstOffset = UtcOffset.FromSeconds((int)dstSeconds);
+
+               if (dstOffset < ruleMinOffset)
+               {
+                  ruleMinOffset = dstOffset;
+               }
+
+               if (dstOffset > ruleMaxOffset)
+               {
+                  ruleMaxOffset = dstOffset;
+               }
+            }
+         }
+      }
+
+      var intervals = BuildTransitionTable(
+         timeZoneInfo,
+         CacheWindowStart,
+         CacheWindowEnd,
+         unboundedIfSingle: !hasActiveOutOfWindowRule,
+         out var minOffset,
+         out var maxOffset);
+
+      if (ruleMinOffset < minOffset)
+      {
+         minOffset = ruleMinOffset;
+      }
+
+      if (ruleMaxOffset > maxOffset)
+      {
+         maxOffset = ruleMaxOffset;
+      }
+
+      var isFixed = !hasActiveOutOfWindowRule && intervals.Length == 1 && !intervals[0].HasStart && !intervals[0].HasEnd;
       return new SystemDateTimeZone(canonicalId, timeZoneInfo, intervals, isFixed, minOffset, maxOffset);
    }
 
@@ -160,6 +227,12 @@ public sealed class SystemDateTimeZone : DateTimeZone
          if (nextOffset != currentOffset || nextDst != currentDst)
          {
             var transitionInstant = BinarySearchTransition(tz, cursor, next, currentOffset, currentDst);
+
+            if (transitionInstant <= cursor || transitionInstant >= windowEnd)
+            {
+               break;
+            }
+
             transitions.Add(transitionInstant);
             currentOffset = GetOffsetSafe(tz, transitionInstant);
             currentDst = IsDstSafe(tz, transitionInstant);
@@ -289,7 +362,7 @@ public sealed class SystemDateTimeZone : DateTimeZone
       var baseOffset = UtcOffset.FromTimeSpan(tz.BaseUtcOffset);
       var diff = wallOffset.TotalSeconds - baseOffset.TotalSeconds;
 
-      if (diff > 0 && diff <= 7_200)
+      if (diff != 0 && Math.Abs(diff) <= 7_200)
       {
          return UtcOffset.FromSeconds(diff);
       }

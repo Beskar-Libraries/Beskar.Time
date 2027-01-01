@@ -80,7 +80,7 @@ var inTokyo = inBerlin.WithZone(tokyo); // 2027-01-01T02:41:34.123456789+09:00[A
 
 // Explicit spring-forward DST gap handling (Europe/Berlin jumps 02:00 -> 03:00 on 2026-03-29)
 var mapping = berlin.MapLocal(new LocalDateTime(2026, 3, 29, 2, 30, 0));
-var strict = mapping.TryResolve(TransitionResolveMode.Strict);   // Failed: SkippedLocalTime
+var strict = mapping.TryResolve(TransitionResolveMode.Strict);   // Failed: SkippedTime
 var lenient = mapping.Resolve(TransitionResolveMode.Lenient);    // 2026-03-29T03:00:00+02:00[Europe/Berlin]
 Console.WriteLine(lenient.ToString("G", CultureInfo.InvariantCulture));
 ```

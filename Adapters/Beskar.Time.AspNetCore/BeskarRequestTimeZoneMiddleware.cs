@@ -59,7 +59,7 @@ public sealed class BeskarRequestTimeZoneMiddleware : IMiddleware
          return;
       }
 
-      var trimmed = extracted.AsSpan().Trim();
+      var trimmed = extracted.AsSpan().Trim(' ');
       var resolved = _provider.TryGetZone(trimmed);
 
       if (resolved.HasValue)
@@ -112,13 +112,55 @@ public sealed class BeskarRequestTimeZoneMiddleware : IMiddleware
       {
          var ch = value[i];
 
-         if (ch < 0x20 || ch == 0x7F)
+         if (IsUnsafeTelemetryChar(ch) || IsUnpairedSurrogate(value, i))
          {
             return "<invalid-control-chars>";
          }
       }
 
       return new string(value);
+   }
+
+   private static bool IsUnsafeTelemetryChar(char ch)
+      => ch < 0x20
+         || (ch >= 0x7F && ch <= 0x9F)
+         || ch is '\u2028' or '\u2029' or '\u200E' or '\u200F' or '\u061C'
+         || (ch >= '\u202A' && ch <= '\u202E')
+         || (ch >= '\u2066' && ch <= '\u2069');
+
+   private static bool IsUnpairedSurrogate(ReadOnlySpan<char> value, int index)
+   {
+      var ch = value[index];
+
+      if (char.IsHighSurrogate(ch))
+      {
+         return index + 1 >= value.Length || !char.IsLowSurrogate(value[index + 1]);
+      }
+
+      if (char.IsLowSurrogate(ch))
+      {
+         return index == 0 || !char.IsHighSurrogate(value[index - 1]);
+      }
+
+      return false;
+   }
+
+   private static bool IsEmptyOrAsciiSpaces(string? value)
+   {
+      if (string.IsNullOrEmpty(value))
+      {
+         return true;
+      }
+
+      for (var i = 0; i < value.Length; i++)
+      {
+         if (value[i] != ' ')
+         {
+            return false;
+         }
+      }
+
+      return true;
    }
 
    private string? ExtractCandidate(HttpRequest request, out bool ambiguous)
@@ -137,7 +179,7 @@ public sealed class BeskarRequestTimeZoneMiddleware : IMiddleware
 
          var value = headerValues[0];
 
-         if (!string.IsNullOrWhiteSpace(value))
+         if (!IsEmptyOrAsciiSpaces(value))
          {
             return value;
          }
@@ -155,7 +197,7 @@ public sealed class BeskarRequestTimeZoneMiddleware : IMiddleware
 
          var value = queryValues[0];
 
-         if (!string.IsNullOrWhiteSpace(value))
+         if (!IsEmptyOrAsciiSpaces(value))
          {
             return value;
          }

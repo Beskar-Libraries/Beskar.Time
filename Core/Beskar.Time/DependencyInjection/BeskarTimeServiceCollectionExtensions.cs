@@ -53,12 +53,11 @@ public static class BeskarTimeServiceCollectionExtensions
                services.Replace(ServiceDescriptor.Singleton<CoarseClock>(_ =>
                   new CoarseClock(interval, SystemClock.Instance, TimeProvider.System)));
 
-               services.Replace(ServiceDescriptor.Singleton<TimeProvider>(sp =>
-                  sp.GetRequiredService<CoarseClock>()));
+               services.Replace(ServiceDescriptor.Singleton(BeskarTimeClockBuilderExtensions.CoarseClockTimeProviderFactory));
             }
             else
             {
-               services.TryAddSingleton(TimeProvider.System);
+               BeskarTimeClockBuilderExtensions.RemoveCoarseClockTimeProviderForwarder(services);
                services.Replace(ServiceDescriptor.Singleton<CoarseClock>(sp =>
                {
                   var tp = sp.GetRequiredService<TimeProvider>();
@@ -79,7 +78,7 @@ public static class BeskarTimeServiceCollectionExtensions
          {
             if (customClock is TimeProvider fakeProvider)
             {
-               services.TryAddSingleton(fakeProvider);
+               services.Replace(ServiceDescriptor.Singleton<TimeProvider>(fakeProvider));
             }
             else
             {

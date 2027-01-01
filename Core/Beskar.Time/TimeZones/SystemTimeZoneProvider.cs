@@ -84,7 +84,7 @@ public sealed class SystemTimeZoneProvider : ITimeZoneProvider
    {
       if (!TimeZoneId.IsValidIdentifier(id))
       {
-         NotifyLookupFailure(id.Length <= 128 ? new string(id) : "<oversized>", "Malformed time zone identifier.");
+         NotifyLookupFailure(SanitizeForTelemetry(id), "Malformed time zone identifier.");
          return new Result<DateTimeZone, TimeError>(TimeError.InvalidTimeZone("Time zone identifier is empty or contains invalid characters."));
       }
 
@@ -205,6 +205,50 @@ public sealed class SystemTimeZoneProvider : ITimeZoneProvider
       }
 
       return [.. set];
+   }
+
+   private static string SanitizeForTelemetry(ReadOnlySpan<char> value)
+   {
+      if (value.Length > TimeZoneId.MaxLength)
+      {
+         return "<oversized>";
+      }
+
+      for (var i = 0; i < value.Length; i++)
+      {
+         var ch = value[i];
+
+         if (IsUnsafeTelemetryChar(ch) || IsUnpairedSurrogate(value, i))
+         {
+            return "<invalid-control-chars>";
+         }
+      }
+
+      return new string(value);
+   }
+
+   private static bool IsUnsafeTelemetryChar(char ch)
+      => ch < 0x20
+         || (ch >= 0x7F && ch <= 0x9F)
+         || ch is '\u2028' or '\u2029' or '\u200E' or '\u200F' or '\u061C'
+         || (ch >= '\u202A' && ch <= '\u202E')
+         || (ch >= '\u2066' && ch <= '\u2069');
+
+   private static bool IsUnpairedSurrogate(ReadOnlySpan<char> value, int index)
+   {
+      var ch = value[index];
+
+      if (char.IsHighSurrogate(ch))
+      {
+         return index + 1 >= value.Length || !char.IsLowSurrogate(value[index + 1]);
+      }
+
+      if (char.IsLowSurrogate(ch))
+      {
+         return index == 0 || !char.IsHighSurrogate(value[index - 1]);
+      }
+
+      return false;
    }
 
    private void NotifyLookupFailure(string id, string message)

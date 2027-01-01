@@ -53,9 +53,21 @@ public sealed class OffsetDateTimeJsonConverter : JsonConverter<OffsetDateTime>
 
    private static OffsetDateTime ParseCore(ref Utf8JsonReader reader)
    {
-      if (!reader.HasValueSequence && !reader.ValueIsEscaped && OffsetDateTime.TryParse(reader.ValueSpan, CultureInfo.InvariantCulture, out var fastValue))
+      if (!reader.HasValueSequence && !reader.ValueIsEscaped)
       {
-         return fastValue;
+         if (OffsetDateTime.TryParse(reader.ValueSpan, CultureInfo.InvariantCulture, out var fastValue))
+         {
+            return fastValue;
+         }
+
+         throw new JsonException("Invalid RFC 3339 OffsetDateTime JSON value.");
+      }
+
+      var rawLength = reader.HasValueSequence ? reader.ValueSequence.Length : reader.ValueSpan.Length;
+
+      if (rawLength > 48 * 6)
+      {
+         throw new JsonException("Invalid RFC 3339 OffsetDateTime JSON value.");
       }
 
       var text = reader.GetString();

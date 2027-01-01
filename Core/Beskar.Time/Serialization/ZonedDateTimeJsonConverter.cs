@@ -71,11 +71,42 @@ public sealed class ZonedDateTimeJsonConverter : JsonConverter<ZonedDateTime>
 
    private ZonedDateTime ParseCore(ref Utf8JsonReader reader)
    {
-      if (!reader.HasValueSequence
-          && !reader.ValueIsEscaped
-          && ZonedDateTimeFormat.TryParse(reader.ValueSpan, out var fastValue, _provider))
+      if (!reader.HasValueSequence && !reader.ValueIsEscaped)
       {
-         return fastValue;
+         var span = reader.ValueSpan;
+
+         if (span.IsEmpty || span.Length > 200)
+         {
+            throw new JsonException("RFC 9557 ZonedDateTime text is empty or oversized.");
+         }
+
+         Span<char> chars = stackalloc char[span.Length];
+
+         for (var i = 0; i < span.Length; i++)
+         {
+            if (span[i] >= 0x80)
+            {
+               throw new JsonException("Invalid RFC 9557 ZonedDateTime JSON value.");
+            }
+
+            chars[i] = (char)span[i];
+         }
+
+         var fastResult = ZonedDateTimeFormat.TryParseResult(chars, _provider);
+
+         if (fastResult.HasValue)
+         {
+            return fastResult.Success;
+         }
+
+         throw new JsonException(fastResult.Error.Message);
+      }
+
+      var rawLength = reader.HasValueSequence ? reader.ValueSequence.Length : reader.ValueSpan.Length;
+
+      if (rawLength > 200 * 6)
+      {
+         throw new JsonException("RFC 9557 ZonedDateTime text is empty or oversized.");
       }
 
       var text = reader.GetString();
