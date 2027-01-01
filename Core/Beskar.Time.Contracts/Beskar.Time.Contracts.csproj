@@ -2,7 +2,7 @@
 
    <PropertyGroup>
       <Title>Beskar.Time.Contracts</Title>
-      <Description>Zero-dependency contracts for Beskar.Time: nanosecond blittable Instant, Duration, LocalDate, LocalTime, LocalDateTime, UtcOffset, OffsetDateTime, OffsetDate, OffsetTime, YearMonth, AnnualDate, Period, Interval, DateInterval, DateTimeZone, ZonedDateTime, NativeAOT JSON converters, and interfaces.</Description>
+      <Description>Lightweight, zero-reflection contracts for Beskar.Time: nanosecond blittable Instant, Duration, LocalDate, LocalTime, LocalDateTime, UtcOffset, OffsetDateTime, OffsetDate, OffsetTime, YearMonth, AnnualDate, Period, Interval, DateInterval, DateTimeZone, ZonedDateTime, NativeAOT JSON converters, and interfaces.</Description>
       <IsPackable>true</IsPackable>
       <GenerateDocumentationFile>true</GenerateDocumentationFile>
       <IsAotCompatible>true</IsAotCompatible>
