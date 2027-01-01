@@ -27,10 +27,10 @@ app.UseBeskarRequestTimeZone();
 `AddAspNetCore(...)` registers:
 
 - `BeskarRequestTimeZoneMiddleware` (singleton, zero scoped-capture traps, safe under `ValidateScopes = true`).
-- Scoped `IRequestTimeZoneAccessor` exposing `TimeZone`, lazy `ZonedClock Clock`, `WasResolvedFromRequest`, and `RawRequestedTimeZone`.
+- Scoped `IRequestTimeZoneAccessor` exposing `TimeZone`, lazy `ZonedClock Clock`, and `WasResolvedFromRequest`.
 - Automatic `Beskar.Time` JSON converters for both Minimal API (`Microsoft.AspNetCore.Http.Json.JsonOptions`) and MVC (`Microsoft.AspNetCore.Mvc.JsonOptions`).
 
-Invalid or oversized request headers are sanitized (stripping control characters `< 0x20` and `0x7F` and truncating safely) before emitting `TimeOperationKind.RequestTimeZoneResolution` telemetry so untrusted headers cannot inject forged log lines.
+Invalid headers containing control, line-separator, bidirectional override, or unpaired surrogate characters are replaced with `"<invalid-control-chars>"`, and oversized values (`> 64` chars) with `"<oversized>"`, before emitting `TimeOperationKind.RequestTimeZoneResolution` telemetry so untrusted headers cannot inject forged log lines.
 
 ### RFC 9110 HTTP Date Extensions
 

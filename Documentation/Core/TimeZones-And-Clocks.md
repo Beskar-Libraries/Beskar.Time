@@ -31,7 +31,7 @@ var berlin = DateTimeZoneProviders.System.GetZone("Europe/Berlin");
 var gapLocal = new LocalDateTime(2026, 3, 29, 2, 30, 0);
 var mapping = berlin.MapLocal(gapLocal);
 
-var strict = mapping.TryResolve(TransitionResolveMode.Strict);       // Failed: SkippedLocalTime
+var strict = mapping.TryResolve(TransitionResolveMode.Strict);       // Failed: SkippedTime
 var lenient = mapping.Resolve(TransitionResolveMode.Lenient);        // 2026-03-29T03:00:00+02:00[Europe/Berlin]
 var shifted = mapping.Resolve(TransitionResolveMode.ShiftForward);   // 2026-03-29T03:30:00+02:00[Europe/Berlin]
 
@@ -49,7 +49,7 @@ Every time-dependent API accepts `IClock` (and `FakeClock` / `CoarseClock` also 
 | `SystemClock.Instance` | ~23.4 ns, 0 B | Exact wall-clock UTC reads backed by `DateTimeOffset.UtcNow` |
 | `CoarseClock` | **0.94 ns** (ticks) / **1.38 ns** (`Instant`), 0 B | High-throughput telemetry, caches, rate limiters, metrics, expiry sweeps |
 | `TimeProviderClock` | ~23 ns, 0 B | Adapting any existing BCL `TimeProvider` to `IClock` |
-| `ZonedClock` | ~35 ns, 0 B | Reading `GetCurrentZonedDateTime()`, `GetCurrentLocalDate()`, etc. in a fixed zone |
+| `ZonedClock` | ~35 ns, 0 B | Reading `GetCurrentZonedDateTime()`, `GetCurrentDate()`, etc. in a fixed zone |
 | `FakeClock` | ~3 ns, 0 B | 100% deterministic unit tests with manual `Advance(...)`, `JumpWallClock(...)`, and `ITimer` firing |
 
 ### Lock-Free Timer-Refreshed `CoarseClock`

@@ -35,7 +35,7 @@
 ## About
 
 - Built for **.NET 11**, NativeAOT-ready, and reflection-free on clock reads, nanosecond arithmetic, O(1) Gregorian civil calendar decomposition, O(log N) DST transition lookup, UTF-8 wire formatting/parsing, interval coalescing, and JSON serialization hot paths.
-- **Explicit temporal type safety**: Separates `Instant` (16-byte `Int128` UTC nanoseconds), `Duration`, `LocalDate`, `LocalTime`, `LocalDateTime`, `UtcOffset`, `OffsetDateTime`, `ZonedDateTime`, `Period`, `Interval`, `DateInterval`, `YearMonth`, `AnnualDate`, and `TimeZoneId` so ambiguous wall-clock vs. UTC bugs fail at compile time.
+- **Explicit temporal type safety**: Separates `Instant` (16-byte UTC nanosecond instant), `Duration`, `LocalDate`, `LocalTime`, `LocalDateTime`, `UtcOffset`, `OffsetDateTime`, `ZonedDateTime`, `Period`, `Interval`, `DateInterval`, `YearMonth`, `AnnualDate`, and `TimeZoneId` so ambiguous wall-clock vs. UTC bugs fail at compile time.
 - **Measured span-first hot paths**: `0.94 ns` (`0 B`) `CoarseClock` Unix ticks / `1.38 ns` (`0 B`) `Instant` (**15-22x faster** than `DateTimeOffset.UtcNow`), `1.65 ns` (`0 B`) checked nanosecond addition, `5.90 ns` (`0 B`) `LocalDate` decomposition, `11.41 ns` (`0 B`) `SystemDateTimeZone.GetUtcOffset` (**38% faster** than BCL `TimeZoneInfo`), `16.29 ns` (`0 B`) RFC 9110 HTTP date parsing, `21.25 ns` (`0 B`) span zone lookup, `68.03 ns` (`0 B`) 8-interval algebra, and `81.34 ns` (`0 B`) NativeAOT RFC 9557 JSON serialization.
 - **Lock-free timer-refreshed `CoarseClock` & pluggable DI clocks**: Configure `UseCoarseClockFrequency(100)`, `UseCoarseClock(interval)`, or custom `UseClock(...)` / `UseClock<TClock>()` in one line; pairs directly with deterministic `FakeClock` for zero-sleep tests.
 - **Business calendars, DST-safe Cron, recurrence & interval algebra**: Built-in `ISO-Weekdays`, `TARGET2`, `DE-National`, and `US-Federal` holiday calendars with multi-day SLA working-hours math, bitmask 5/6-field Cron, calendar-native `RecurrenceRule`, and stack/pooled `IntervalAlgebra`.
@@ -235,7 +235,7 @@ using var validation = ctx.Complete();
 
 ### 5. NativeAOT RFC 9557 JSON, RFC 9110 HTTP Dates & EF Core Persistence
 
-Serialize nanosecond `Instant` and `ZonedDateTime` values without reflection, write RFC 9110 caching headers directly to UTF-8 spans, and persist all 15 temporal types in EF Core with one convention call.
+Serialize nanosecond `Instant` and `ZonedDateTime` values without reflection, write RFC 9110 caching headers directly to UTF-8 spans, and persist all 16 temporal types in EF Core with one convention call.
 
 ```csharp
 using System.Text.Json;
@@ -253,7 +253,7 @@ var roundtripped = JsonSerializer.Deserialize(json, TimeJsonSerializerContext.De
 Span<byte> httpDate = stackalloc byte[HttpDateFormat.ImfFixdateLength];
 HttpDateFormat.TryFormat(nowUtc, httpDate, out _);
 
-// EF Core ConfigureConventions (15 types, ASCII VARCHAR columns, optional nanosecond ISO strings)
+// EF Core ConfigureConventions (16 types, ASCII VARCHAR columns, optional nanosecond ISO strings)
 // configurationBuilder.UseBeskarTime(storeInstantsAsIsoString: true);
 ```
 

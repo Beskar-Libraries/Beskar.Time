@@ -53,7 +53,7 @@ var nextRun = schedule.GetNextOccurrence(beforeSpringGap, TransitionResolveMode.
 
 ## Calendar-Native Recurrence Rules
 
-`RecurrenceRule` builds deterministic `Daily`, `Weekly`, `Monthly`, and `Yearly` schedules with weekday filters, positive/negative day-of-month selectors (`-1` for last day of month), occurrence count limits (`Take`), end dates (`Until`), and explicit `TransitionResolveMode`:
+`RecurrenceRule` builds deterministic `Minutely`, `Hourly`, `Daily`, `Weekly`, `Monthly`, and `Yearly` schedules with weekday filters, positive/negative day-of-month selectors (`-1` for last day of month), occurrence count limits (`Take`), end dates (`Until`), and explicit `TransitionResolveMode`:
 
 ```csharp
 using Beskar.Time.Contracts.Enums;
@@ -77,10 +77,9 @@ foreach (var occurrence in monthEndBilling.EnumerateOccurrences(anchor))
 `IntervalAlgebra` operates on half-open `[Start, End)` `Interval` spans using stack buffers (`<= 32` intervals) and `Beskar.Memory.Owners.SpanOwner<Interval>` pooling for larger sets:
 
 - `Coalesce(ReadOnlySpan<Interval>)` - sorts and merges overlapping or adjacent intervals.
-- `Intersect(ReadOnlySpan<Interval>, ReadOnlySpan<Interval>)` - computes pairwise overlaps.
 - `Subtract(Interval source, ReadOnlySpan<Interval> exclusions)` - carves out maintenance/blackout windows.
-- `Gaps(Interval bounds, ReadOnlySpan<Interval> occupied)` - finds open availability slots within bounds.
 - `TotalCoveredDuration(ReadOnlySpan<Interval>)` - computes exact union duration with `0 B` heap allocation (`68.03 ns` for 8 unsorted/overlapping intervals).
+- Pairwise `Interval.TryIntersect(...)`, `Interval.TryUnion(...)`, and `Interval.Gap(...)` live directly on `Interval`.
 
 ```csharp
 using Beskar.Time.Contracts.Models;

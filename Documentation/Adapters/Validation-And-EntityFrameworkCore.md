@@ -9,7 +9,7 @@ Zero-allocation C# 14 `extension(ref ValidationContext)` helpers built on `Beska
 | `ValidateInstantRange` / `ValidateLocalDateRange` / `ValidateLocalDateTimeRange` | Closed `[minInclusive, maxInclusive]` range | `time.out_of_range` |
 | `ValidateNotInFuture` / `ValidateNotInPast` | Relative to `IClock` with optional boundary-clamped `allowedSkew` | `time.must_not_be_in_future`, `time.must_not_be_in_past` |
 | `ValidateMinimumAge` | Exact completed calendar years at `referenceDate` | `time.minimum_age_not_met` |
-| `ValidateBusinessDay` / `ValidateWithinBusinessHours` | Working day or operating hours against any `IBusinessCalendar` | `time.not_a_business_day`, `time.outside_business_hours` |
+| `ValidateBusinessDay` / `ValidateWithinBusinessHours` | Working day or operating hours against any `IBusinessCalendar` | `time.not_business_day`, `time.outside_business_hours` |
 | `ValidateDuration` | Positive, non-negative, and min/max duration bounds | `time.duration_must_be_positive`, `time.duration_must_be_non_negative`, `time.out_of_range` |
 | `ValidateInterval` / `ValidateDateInterval` | Boundedness and min/max span length | `time.interval_must_be_bounded`, `time.interval_length_out_of_range` |
 | `ValidateTimeZoneId` | Recognizable IANA/canonical zone (`ReadOnlySpan<char>` or `TimeZoneId`) | `time.invalid_time_zone` |
@@ -36,7 +36,7 @@ Inverted bounds (`min > max`) and negative `allowedSkew` / `minimumYears` fail f
 
 ## `Beskar.Time.EntityFrameworkCore`
 
-Register model-wide EF Core conventions for all 15 `Beskar.Time` value types in one line inside `ConfigureConventions`:
+Register model-wide EF Core conventions for all 16 `Beskar.Time` value types in one line inside `ConfigureConventions`:
 
 ```csharp
 using Beskar.Time.EntityFrameworkCore.Extensions;
